@@ -9,17 +9,23 @@ const Confetti = dynamic(() => import("react-confetti"), {
 
 export default function ConfettiAnimation() {
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 });
-  const [isCompleted, setIsCompleted] = useState(false);
+  const [isCompleted, setIsCompleted] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
 
   const handleComplete = useCallback(() => {
     setIsCompleted(true);
   }, []);
 
   useEffect(() => {
-    if (
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      setIsCompleted(true);
+    if (isCompleted) {
+      return;
+    }
+
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (mediaQuery.matches) {
       return;
     }
 
@@ -37,21 +43,30 @@ export default function ConfettiAnimation() {
         setDimensions((prev) =>
           prev.width === nextWidth && prev.height === nextHeight
             ? prev
-            : { width: nextWidth, height: nextHeight }
+            : { width: nextWidth, height: nextHeight },
         );
       });
+    }
+
+    function handleMotionChange(event) {
+      if (event.matches) {
+        setIsCompleted(true);
+      }
     }
 
     updateSize();
 
     window.addEventListener("resize", updateSize, { passive: true });
+    mediaQuery.addEventListener("change", handleMotionChange);
+
     return () => {
       window.removeEventListener("resize", updateSize);
+      mediaQuery.removeEventListener("change", handleMotionChange);
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
       }
     };
-  }, []);
+  }, [isCompleted]);
 
   if (isCompleted || dimensions.width === 0) {
     return null;
@@ -68,5 +83,3 @@ export default function ConfettiAnimation() {
     />
   );
 }
-
-

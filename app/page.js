@@ -12,7 +12,7 @@ async function getTotalPublishedContents() {
       {
         next: { revalidate: 60 },
         signal: AbortSignal.timeout(5000),
-      }
+      },
     );
 
     if (!response.ok) {
@@ -83,4 +83,3 @@ export default function Home() {
     </main>
   );
 }
-
